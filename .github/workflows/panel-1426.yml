@@ -1,0 +1,50 @@
+name: Panel 1426
+run-name: "1426: ${{ inputs.accion }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: Estado de la página 1426
+        type: choice
+        required: true
+        options:
+          - Encender
+          - Apagar
+
+permissions:
+  contents: write
+
+concurrency:
+  group: panel-1426
+
+jobs:
+  cambiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Cambiar el estado
+        env:
+          ACCION: ${{ inputs.accion }}
+        run: |
+          set -eu
+          case "$ACCION" in
+            Encender) origen=apagada/1426.html; destino=1426.html; estado=ENCENDIDA ;;
+            Apagar) origen=1426.html; destino=apagada/1426.html; estado=APAGADA ;;
+            *) echo "Acción no válida"; exit 1 ;;
+          esac
+          if [ -f "$destino" ] && [ ! -f "$origen" ]; then
+            echo "La página ya estaba $estado."
+          else
+            mkdir -p apagada
+            git mv "$origen" "$destino"
+            git config user.name "$GITHUB_ACTOR"
+            git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+            git commit -m "Página 1426 $estado"
+            git push origin HEAD:main
+          fi
+          echo "## Página 1426: $estado" >> "$GITHUB_STEP_SUMMARY"
+          echo "El cambio puede tardar unos 5 minutos en notarse." >> "$GITHUB_STEP_SUMMARY"
